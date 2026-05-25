@@ -18,6 +18,7 @@ import openai
 from dotenv import load_dotenv
 from flask import (
     Flask,
+    Response,
     flash,
     g,
     jsonify,
@@ -209,7 +210,10 @@ def index():
 
 @app.route("/register", methods=["POST"])
 def register():
-    data = request.get_json() or request.form
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form
     email = data.get("email", "").strip().lower()
     password = data.get("password", "")
     name = data.get("name", "").strip()
@@ -237,7 +241,10 @@ def register():
 
 @app.route("/login", methods=["POST"])
 def login():
-    data = request.get_json() or request.form
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form
     email = data.get("email", "").strip().lower()
     password = data.get("password", "")
 
