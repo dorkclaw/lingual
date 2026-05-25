@@ -64,7 +64,7 @@ def get_db() -> sqlite3.Connection:
 
 
 @app.teardown_appcontext
-def close_db(exception: Exception | None) -> None:
+def close_db(exception: BaseException | None) -> None:
     db = g.pop("db", None)
     if db is not None:
         db.close()
@@ -140,9 +140,11 @@ def login_required(f):
     return decorated
 
 
-def get_current_user() -> sqlite3.Row | None:
+def get_current_user() -> sqlite3.Row:
     db = get_db()
     user = db.execute("SELECT * FROM users WHERE id = ?", (session["user_id"],)).fetchone()
+    if user is None:
+        raise RuntimeError("User not found")
     return user
 
 
@@ -171,7 +173,7 @@ def correct_text(text: str, target_lang: str) -> str:
             ],
             max_tokens=200,
         )
-        return response.choices[0].message.content.strip()
+        return (response.choices[0].message.content or text).strip()
     except Exception:
         return text
 
@@ -273,7 +275,7 @@ def api_profile():
 @app.route("/api/profile", methods=["PUT"])
 @login_required
 def api_update_profile():
-    data = request.get_json()
+    data = request.get_json() or {}
     db = get_db()
     fields = []
     values = []
@@ -301,7 +303,8 @@ def api_upload_photo():
     if file.filename == "":
         return jsonify({"error": "No file selected"}), 400
 
-    ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
+    filename = file.filename or ""
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if ext not in ALLOWED_EXTENSIONS:
         return jsonify({"error": "Invalid file type. Use jpg, png, or webp."}), 400
 

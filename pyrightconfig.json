@@ -1,0 +1,10 @@
+{
+  "include": ["app.py"],
+  "exclude": ["tests/**"],
+  "typeCheckingMode": "basic",
+  "reportMissingTypeStubs": false,
+  "pythonVersion": "3.11",
+  "venvPath": ".",
+  "venv": ".venv",
+  "reportCallIssue": false
+}
