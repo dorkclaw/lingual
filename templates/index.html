@@ -1,104 +1,204 @@
 {% extends "base.html" %}
 {% block title %}Lingual — Learn Languages, Find Love{% endblock %}
+{% block style %}
+<style>
+  body { background: linear-gradient(135deg, #f5f0eb 0%, #fceee8 50%, #f5f0eb 100%); min-height: 100vh; }
+  .hero { text-align: center; padding: 40px 0 24px; }
+  .hero-icon { font-size: 4.5rem; display: block; margin-bottom: 8px; animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  .hero h1 { font-size: 2.8rem; background: linear-gradient(135deg, #e07b53 0%, #c4603a 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 8px; }
+  .tagline { color: #888; font-size: 1.1rem; margin-bottom: 32px; }
+
+  .features { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 24px 0; }
+  .feature { background: white; border-radius: 12px; padding: 18px 14px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.2s; }
+  .feature:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+  .feature-icon { font-size: 1.8rem; margin-bottom: 8px; display: block; }
+  .feature-text { font-size: 0.85rem; color: #666; font-weight: 500; }
+
+  .card { background: white; border-radius: 20px; padding: 28px 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); margin-bottom: 16px; }
+  .card h2 { margin-bottom: 20px; text-align: center; font-size: 1.4rem; }
+  .toggle { text-align: center; margin-top: 14px; font-size: 0.9rem; color: #888; }
+  .toggle a { color: #e07b53; text-decoration: none; font-weight: 600; transition: opacity 0.2s; }
+  .toggle a:hover { opacity: 0.7; }
+
+  .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s; position: relative; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: #e07b53; color: white; }
+  .btn-primary:hover { background: #c4603a; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  input, select, textarea { width: 100%; padding: 12px; border: 1.5px solid #ddd; border-radius: 10px; font-size: 1rem; margin-bottom: 12px; outline: none; transition: border-color 0.2s, box-shadow 0.2s; background: #fafaf8; }
+  input:focus, select:focus, textarea:focus { border-color: #e07b53; box-shadow: 0 0 0 3px rgba(224, 123, 83, 0.1); }
+  input.error-field, select.error-field { border-color: #e05c5c; background: #fff5f5; }
+  input.valid-field { border-color: #4CAF50; }
+  .field-error { font-size: 0.78rem; color: #e05c5c; margin-top: -10px; margin-bottom: 10px; display: none; }
+  .field-error.show { display: block; }
+
+  .error { background: #fee; color: #c44; padding: 12px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; animation: fadeIn 0.2s; }
+  .success { background: #efe; color: #484; padding: 12px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; animation: fadeIn 0.2s; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .lang-flags { font-size: 1.2rem; letter-spacing: 2px; color: #888; text-align: center; margin-top: 24px; }
+  .switch-link { display: block; text-align: center; margin-top: 12px; color: #e07b53; font-size: 0.88rem; cursor: pointer; font-weight: 600; }
+  .switch-link:hover { opacity: 0.7; }
+</style>
+{% endblock %}
+
 {% block body %}
-<div class="logo">
-  <span>🌐💕</span>
+<div class="hero">
+  <span class="hero-icon">🌐💕</span>
   <h1>Lingual</h1>
+  <p class="tagline">Learn a language. Find someone real.</p>
 </div>
-<p class="tagline">Learn a language. Find someone real.</p>
 
 <div class="features">
   <div class="feature">
-    <div class="feature-icon">🌍</div>
-    <div class="feature-text">Match by language</div>
+    <span class="feature-icon">🌍</span>
+    <span class="feature-text">Match by language</span>
   </div>
   <div class="feature">
-    <div class="feature-icon">💬</div>
-    <div class="feature-text">Chat & correct</div>
+    <span class="feature-icon">💬</span>
+    <span class="feature-text">Chat & correct</span>
   </div>
   <div class="feature">
-    <div class="feature-icon">✨</div>
-    <div class="feature-text">AI grammar help</div>
+    <span class="feature-icon">✨</span>
+    <span class="feature-text">AI grammar help</span>
   </div>
   <div class="feature">
-    <div class="feature-icon">🇪🇸🇫🇷🇩🇪</div>
-    <div class="feature-text">12 languages</div>
+    <span class="feature-icon">🇪🇸🇫🇷🇩🇪</span>
+    <span class="feature-text">12 languages</span>
   </div>
 </div>
 
+<!-- Login -->
 <div class="card" id="login-card">
-  <h2 style="margin-bottom:16px;text-align:center">Welcome back</h2>
+  <h2>Welcome back 👋</h2>
   <div id="login-error"></div>
-  <form id="login-form">
+  <form id="login-form" novalidate>
     <label>Email</label>
-    <input type="email" name="email" placeholder="you@example.com" required>
+    <input type="email" name="email" id="login-email" placeholder="you@example.com" required autocomplete="email">
+    <div class="field-error" id="login-email-error">Please enter a valid email</div>
     <label>Password</label>
-    <input type="password" name="password" placeholder="••••••••" required>
-    <button type="submit" class="btn btn-primary">Log In</button>
+    <input type="password" name="password" id="login-password" placeholder="••••••••" required autocomplete="current-password">
+    <div class="field-error" id="login-password-error">Password is required</div>
+    <button type="submit" class="btn btn-primary" id="login-btn">Log In</button>
   </form>
-  <div class="toggle">Don't have an account? <a href="#" id="show-register">Sign up</a></div>
+  <span class="switch-link" id="show-register">Don't have an account? Sign up →</span>
 </div>
 
+<!-- Register -->
 <div class="card" id="register-card" style="display:none">
-  <h2 style="margin-bottom:16px;text-align:center">Create account</h2>
+  <h2>Create account ✨</h2>
   <div id="register-error"></div>
-  <form id="register-form">
+  <form id="register-form" novalidate>
     <label>Your name</label>
-    <input type="text" name="name" placeholder="Your name" required>
+    <input type="text" name="name" id="reg-name" placeholder="Your name" required autocomplete="name">
+    <div class="field-error" id="reg-name-error">Name is required</div>
     <label>Email</label>
-    <input type="email" name="email" placeholder="you@example.com" required>
+    <input type="email" name="email" id="reg-email" placeholder="you@example.com" required autocomplete="email">
+    <div class="field-error" id="reg-email-error">Please enter a valid email</div>
     <label>Password</label>
-    <input type="password" name="password" placeholder="Min 6 characters" required>
+    <input type="password" name="password" id="reg-password" placeholder="Min 6 characters" required minlength="6" autocomplete="new-password">
+    <div class="field-error" id="reg-password-error">Password must be at least 6 characters</div>
     <label>You speak (native)</label>
-    <select name="native_lang">
+    <select name="native_lang" id="reg-native">
       {% for lang, flag in languages %}
       <option value="{{ lang }}">{{ flag }} {{ lang }}</option>
       {% endfor %}
     </select>
     <label>You're learning</label>
-    <select name="learning_lang">
+    <select name="learning_lang" id="reg-learning">
       {% for lang, flag in languages %}
       <option value="{{ lang }}" {{ 'selected' if lang == 'Spanish' else '' }}>{{ flag }} {{ lang }}</option>
       {% endfor %}
     </select>
     <label>Proficiency</label>
-    <select name="proficiency">
+    <select name="proficiency" id="reg-prof">
       <option value="beginner">Beginner</option>
       <option value="intermediate">Intermediate</option>
       <option value="advanced">Advanced</option>
     </select>
-    <button type="submit" class="btn btn-primary">Create Account</button>
+    <button type="submit" class="btn btn-primary" id="register-btn">Create Account</button>
   </form>
-  <div class="toggle">Already have an account? <a href="#" id="show-login">Log in</a></div>
+  <span class="switch-link" id="show-login">Already have an account? Log in →</span>
 </div>
+
+<div class="lang-flags">🇪🇸 🇫🇷 🇩🇪 🇮🇹 🇵🇹 🇯🇵 🇰🇷 🇨🇳 🇷🇺 🇸🇦 🇳🇱 🇸🇪 🇬🇧</div>
 {% endblock %}
 
 {% block script %}
 <script>
-const loginForm = document.getElementById('login-form');
-const registerForm = document.getElementById('register-form');
-const loginCard = document.getElementById('login-card');
-const registerCard = document.getElementById('register-card');
+// ── Validate on blur ──
+function validateField(input, errorId, validator) {
+  const errorEl = document.getElementById(errorId);
+  input.addEventListener('blur', () => {
+    const valid = validator(input.value);
+    input.classList.toggle('error-field', !valid);
+    input.classList.toggle('valid-field', valid);
+    errorEl.classList.toggle('show', !valid);
+  });
+  input.addEventListener('input', () => {
+    input.classList.remove('error-field');
+    errorEl.classList.remove('show');
+  });
+}
 
-document.getElementById('show-register').onclick = e => { e.preventDefault(); loginCard.style.display='none'; registerCard.style.display='block'; };
-document.getElementById('show-login').onclick = e => { e.preventDefault(); registerCard.style.display='none'; loginCard.style.display='block'; };
+validateField(document.getElementById('login-email'), 'login-email-error', v => v.includes('@') && v.includes('.'));
+validateField(document.getElementById('login-password'), 'login-password-error', v => v.length > 0);
+validateField(document.getElementById('reg-name'), 'reg-name-error', v => v.trim().length > 0);
+validateField(document.getElementById('reg-email'), 'reg-email-error', v => v.includes('@') && v.includes('.'));
+validateField(document.getElementById('reg-password'), 'reg-password-error', v => v.length >= 6);
 
-loginForm.onsubmit = async e => {
+// ── Toggle cards ──
+document.getElementById('show-register').addEventListener('click', e => {
   e.preventDefault();
-  const fd = new FormData(loginForm);
-  const res = await fetch('/login', { method:'POST', body: fd, credentials:'include' });
+  document.getElementById('login-card').style.display = 'none';
+  document.getElementById('register-card').style.display = 'block';
+});
+document.getElementById('show-login').addEventListener('click', e => {
+  e.preventDefault();
+  document.getElementById('register-card').style.display = 'none';
+  document.getElementById('login-card').style.display = 'block';
+});
+
+// ── Login ──
+document.getElementById('login-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = document.getElementById('login-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Logging in…';
+  document.getElementById('login-error').innerHTML = '';
+
+  const fd = new FormData(e.target);
+  const res = await fetch('/login', { method: 'POST', body: fd, credentials: 'include' });
   const json = await res.json();
   if (json.success) { window.location.href = '/'; }
-  else { document.getElementById('login-error').innerHTML = `<div class="error">${json.error}</div>`; }
-};
+  else {
+    document.getElementById('login-error').innerHTML = `<div class="error">${json.error}</div>`;
+    btn.disabled = false;
+    btn.textContent = 'Log In';
+  }
+});
 
-registerForm.onsubmit = async e => {
+// ── Register ──
+document.getElementById('register-form').addEventListener('submit', async e => {
   e.preventDefault();
-  const fd = new FormData(registerForm);
-  const res = await fetch('/register', { method:'POST', body: fd, credentials:'include' });
+  const btn = document.getElementById('register-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Creating account…';
+  document.getElementById('register-error').innerHTML = '';
+
+  const fd = new FormData(e.target);
+  const res = await fetch('/register', { method: 'POST', body: fd, credentials: 'include' });
   const json = await res.json();
   if (json.success) { window.location.href = '/'; }
-  else { document.getElementById('register-error').innerHTML = `<div class="error">${json.error}</div>`; }
-};
+  else {
+    document.getElementById('register-error').innerHTML = `<div class="error">${json.error}</div>`;
+    btn.disabled = false;
+    btn.textContent = 'Create Account';
+  }
+});
 </script>
 {% endblock %}

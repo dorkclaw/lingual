@@ -2,64 +2,183 @@
 {% block title %}Lingual — Dashboard{% endblock %}
 {% block style %}
 <style>
-  .nav { display: flex; gap: 4px; margin-bottom: 20px; }
-  .nav-btn { flex: 1; padding: 10px; border: none; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; background: #f0ece7; color: #666; }
-  .nav-btn.active { background: #e07b53; color: white; }
-  .section { display: none; }
+  /* ── Base ── */
+  :root { --primary: #e07b53; --primary-dark: #c4603a; --bg: #f5f0eb; --surface: #ffffff; --text: #333; --muted: #888; --border: #ddd; --radius: 16px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); transition: all 0.3s; }
+
+  /* ── Nav ── */
+  .nav { display: flex; gap: 4px; margin-bottom: 20px; background: white; padding: 6px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .nav-btn { flex: 1; padding: 10px 8px; border: none; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer; background: transparent; color: var(--muted); transition: all 0.2s; position: relative; }
+  .nav-btn:hover { background: #f5f0eb; color: var(--text); }
+  .nav-btn.active { background: var(--primary); color: white; }
+  .nav-badge { position: absolute; top: 2px; right: 6px; background: #e05c5c; color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 0.65rem; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+
+  /* ── Sections ── */
+  .section { display: none; animation: fadeIn 0.25s ease; }
   .section.active { display: block; }
-  .swipe-area { position: relative; height: 520px; overflow: hidden; border-radius: 16px; }
-  .profile-card { position: absolute; inset: 0; background: white; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.12); padding: 20px; display: flex; flex-direction: column; overflow: hidden; }
-  .profile-photo { width: 100%; height: 240px; border-radius: 12px; background: #f0ece7; display: flex; align-items: center; justify-content: center; font-size: 4rem; margin-bottom: 14px; object-fit: cover; }
-  .profile-name { font-size: 1.4rem; font-weight: 700; margin-bottom: 4px; }
-  .profile-lang { color: #888; font-size: 0.9rem; margin-bottom: 8px; }
-  .profile-bio { font-size: 0.95rem; color: #555; line-height: 1.5; flex: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
-  .swipe-actions { display: flex; gap: 16px; margin-top: 14px; }
-  .swipe-btn { flex: 1; padding: 14px; border: none; border-radius: 50%; font-size: 1.5rem; cursor: pointer; transition: transform 0.15s; }
-  .swipe-btn:hover { transform: scale(1.1); }
-  .swipe-pass { background: #f0ece7; color: #aaa; }
-  .swipe-like { background: #e07b53; color: white; }
-  .no-profiles { text-align: center; padding: 60px 20px; color: #aaa; }
-  .no-profiles p { margin-top: 12px; font-size: 1.1rem; }
-  .match-banner { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 100; }
-  .match-card { background: white; border-radius: 20px; padding: 40px; text-align: center; max-width: 320px; width: 90%; }
-  .match-card h2 { font-size: 2rem; margin-bottom: 8px; }
-  .match-card p { color: #888; margin-bottom: 20px; }
-  .matches-grid { display: flex; flex-direction: column; gap: 12px; }
-  .match-item { background: white; border-radius: 12px; padding: 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.06); transition: transform 0.1s; }
-  .match-item:hover { transform: scale(1.01); }
-  .match-avatar { width: 48px; height: 48px; border-radius: 50%; background: #f0ece7; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── Discover / Swipe ── */
+  .swipe-area { position: relative; height: 560px; border-radius: var(--radius); overflow: hidden; }
+  .swipe-card-outer { position: relative; width: 100%; height: 100%; }
+  .swipe-card-inner {
+    position: relative; width: 100%; height: 100%;
+    transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    cursor: grab; border-radius: var(--radius); background: white;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.12); overflow: hidden;
+  }
+  .swipe-card-inner.dragging { cursor: grabbing; transform: scale(1.02); }
+  .swipe-overlay {
+    position: absolute; inset: 0; border-radius: var(--radius);
+    opacity: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 4rem; font-weight: 900; transition: opacity 0.15s;
+    pointer-events: none; z-index: 2;
+  }
+  .swipe-overlay.like { background: rgba(224, 123, 83, 0.35); color: #e07b53; }
+  .swipe-overlay.pass { background: rgba(180, 180, 180, 0.35); color: #aaa; }
+
+  .profile-card-header { padding: 16px 16px 12px; }
+  .profile-photo-wrap { position: relative; width: 100%; height: 260px; border-radius: 12px; overflow: hidden; margin-bottom: 12px; background: #f0ece7; }
+  .profile-photo-wrap img { width: 100%; height: 100%; object-fit: cover; }
+  .profile-photo-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 5rem; background: linear-gradient(135deg, #f0ece7 0%, #e8e0da 100%); }
+  .profile-flag { position: absolute; top: 10px; right: 12px; background: white; border-radius: 50%; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  .prof-badge { position: absolute; bottom: 10px; left: 12px; background: rgba(0,0,0,0.6); color: white; border-radius: 20px; padding: 4px 12px; font-size: 0.75rem; font-weight: 600; text-transform: capitalize; }
+  .profile-name { font-size: 1.5rem; font-weight: 700; margin-bottom: 2px; }
+  .profile-lang { color: var(--muted); font-size: 0.88rem; margin-bottom: 8px; }
+  .profile-bio { font-size: 0.92rem; color: #555; line-height: 1.5; }
+  .prof-divider { height: 1px; background: #f0ece7; margin: 10px 0; }
+
+  .swipe-actions { display: flex; gap: 16px; padding: 12px 16px 16px; }
+  .swipe-btn { flex: 1; padding: 16px; border: none; border-radius: 50%; font-size: 1.6rem; cursor: pointer; transition: all 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  .swipe-btn:hover { transform: scale(1.12); }
+  .swipe-btn:active { transform: scale(0.95); }
+  .swipe-pass { background: #f5f0eb; color: #aaa; }
+  .swipe-like { background: var(--primary); color: white; }
+  .swipe-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .no-profiles { text-align: center; padding: 80px 20px; color: #ccc; animation: fadeIn 0.3s; }
+  .no-profiles .big-emoji { font-size: 4rem; margin-bottom: 16px; display: block; }
+  .no-profiles p { font-size: 1.1rem; color: #aaa; line-height: 1.6; }
+
+  /* ── Matches ── */
+  .matches-grid { display: flex; flex-direction: column; gap: 10px; }
+  .match-item { background: white; border-radius: 12px; padding: 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.06); transition: all 0.2s; }
+  .match-item:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  .match-item.unread { border-left: 3px solid var(--primary); }
+  .match-avatar { width: 52px; height: 52px; border-radius: 50%; background: #f0ece7; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; position: relative; overflow: hidden; }
+  .match-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .online-dot { position: absolute; bottom: 2px; right: 2px; width: 12px; height: 12px; background: #4CAF50; border-radius: 50%; border: 2px solid white; }
   .match-info { flex: 1; min-width: 0; }
-  .match-name { font-weight: 600; font-size: 0.95rem; }
-  .match-lang { font-size: 0.8rem; color: #888; }
+  .match-name { font-weight: 600; font-size: 0.95rem; display: flex; align-items: center; gap: 6px; }
+  .match-lang { font-size: 0.78rem; color: var(--muted); }
+  .unread-badge { background: var(--primary); color: white; border-radius: 50%; min-width: 20px; height: 20px; font-size: 0.7rem; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 6px; }
+  .match-empty { text-align: center; padding: 60px 20px; color: #ccc; }
+  .match-empty .big-emoji { font-size: 4rem; display: block; margin-bottom: 16px; }
+
+  /* ── Chat ── */
   .chat-wrapper { display: none; flex-direction: column; height: calc(100vh - 120px); }
-  .chat-header { background: white; border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
-  .back-btn { background: none; border: none; font-size: 1.2rem; cursor: pointer; padding: 4px; }
-  .chat-messages { flex: 1; overflow-y: auto; background: white; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
-  .msg { max-width: 75%; padding: 10px 14px; border-radius: 16px; line-height: 1.4; font-size: 0.95rem; }
-  .msg-sent { align-self: flex-end; background: #e07b53; color: white; border-bottom-right-radius: 4px; }
+  .chat-header { background: white; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+  .back-btn { background: none; border: none; font-size: 1.2rem; cursor: pointer; padding: 4px 8px; border-radius: 8px; transition: background 0.2s; }
+  .back-btn:hover { background: #f0ece7; }
+  .chat-header-info { flex: 1; }
+  .chat-header-name { font-weight: 700; font-size: 1rem; }
+  .chat-header-lang { font-size: 0.75rem; color: var(--muted); }
+  .typing-indicator-wrap { text-align: center; padding: 2px; min-height: 22px; }
+  .typing-dots { display: inline-flex; align-items: center; gap: 3px; font-size: 0.8rem; color: var(--muted); }
+  .typing-dots span { width: 6px; height: 6px; background: var(--muted); border-radius: 50%; animation: typingBounce 1.2s infinite; }
+  .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typingBounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+  .chat-messages { flex: 1; overflow-y: auto; background: white; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); scroll-behavior: smooth; }
+  .msg { max-width: 75%; padding: 10px 14px; border-radius: 16px; line-height: 1.5; font-size: 0.95rem; position: relative; transition: all 0.2s; }
+  .msg-sent { align-self: flex-end; background: var(--primary); color: white; border-bottom-right-radius: 4px; }
   .msg-received { align-self: flex-start; background: #f0ece7; color: #333; border-bottom-left-radius: 4px; }
-  .msg-correction { font-size: 0.8rem; color: #aaa; margin-top: 4px; font-style: italic; }
-  .chat-input-area { display: flex; gap: 8px; margin-top: 12px; }
-  .chat-input { flex: 1; padding: 12px 14px; border: 1.5px solid #ddd; border-radius: 24px; font-size: 0.95rem; outline: none; }
-  .chat-input:focus { border-color: #e07b53; }
-  .send-btn { padding: 12px 20px; background: #e07b53; color: white; border: none; border-radius: 24px; font-weight: 600; cursor: pointer; }
-  .chat-empty { text-align: center; color: #aaa; padding: 40px; }
-  .typing { font-size: 0.8rem; color: #aaa; text-align: center; padding: 4px; min-height: 20px; }
-  .profile-edit-card { max-width: 400px; margin: 0 auto; }
+  .msg-correction { font-size: 0.78rem; color: #bbb; margin-top: 5px; font-style: italic; display: flex; align-items: center; gap: 4px; }
+  .msg-correction::before { content: '✨'; font-size: 0.7rem; }
+  .msg-receipt { float: right; margin-left: 6px; font-size: 0.7rem; margin-top: 2px; opacity: 0.6; }
+  .msg-receipt.read { color: #a8d4ff; opacity: 1; }
+  .msg-receipt.sent { color: rgba(255,255,255,0.6); }
+  .msg-receipt.received-receipt { float: none; margin-left: 0; }
+
+  .chat-input-area { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+  .chat-input { flex: 1; padding: 12px 16px; border: 1.5px solid var(--border); border-radius: 24px; font-size: 0.95rem; outline: none; transition: border-color 0.2s; background: white; }
+  .chat-input:focus { border-color: var(--primary); }
+  .send-btn { padding: 12px 20px; background: var(--primary); color: white; border: none; border-radius: 24px; font-weight: 600; cursor: pointer; transition: all 0.2s; font-size: 0.95rem; }
+  .send-btn:hover { background: var(--primary-dark); transform: scale(1.03); }
+  .send-btn:active { transform: scale(0.97); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .send-btn .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .chat-empty { text-align: center; color: #ccc; padding: 60px 20px; }
+  .chat-empty .big-emoji { font-size: 4rem; display: block; margin-bottom: 16px; }
+
+  /* ── Profile ── */
+  .profile-edit-card { max-width: 420px; margin: 0 auto; }
+  .photo-upload-area { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 20px; cursor: pointer; }
+  .photo-upload-preview { width: 100px; height: 100px; border-radius: 50%; background: #f0ece7; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; overflow: hidden; border: 3px dashed var(--border); transition: all 0.2s; position: relative; }
+  .photo-upload-preview:hover { border-color: var(--primary); background: #f5f0eb; }
+  .photo-upload-preview img { width: 100%; height: 100%; object-fit: cover; }
+  .photo-upload-label { font-size: 0.82rem; color: var(--primary); font-weight: 600; }
+  .photo-upload-input { display: none; }
+
+  /* ── Match banner ── */
+  .match-banner { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 200; animation: fadeIn 0.2s; }
+  .match-card { background: white; border-radius: 20px; padding: 36px 28px; text-align: center; max-width: 320px; width: 90%; box-shadow: 0 8px 40px rgba(0,0,0,0.2); }
+  .match-card .big-emoji { font-size: 4rem; display: block; margin-bottom: 12px; }
+  .match-card h2 { font-size: 1.8rem; color: var(--primary); margin-bottom: 8px; }
+  .match-card p { color: var(--muted); margin-bottom: 22px; line-height: 1.5; }
+
+  /* ── Toast ── */
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px); background: var(--primary); color: white; border-radius: 12px; padding: 12px 24px; font-weight: 600; font-size: 0.95rem; z-index: 300; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── Buttons ── */
+  .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary { background: #f0ece7; color: #555; }
+  .btn-danger { background: #e05c5c; color: white; }
+  .btn .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 6px; }
+
+  /* ── Form ── */
+  .card { background: white; border-radius: var(--radius); padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 16px; }
+  .form-error { background: #fee; color: #c44; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; animation: fadeIn 0.2s; }
+  .form-success { background: #efe; color: #484; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; animation: fadeIn 0.2s; }
   .prof-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f0ece7; }
   .prof-row:last-child { border: none; }
+  input, select, textarea { width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 1rem; margin-bottom: 12px; outline: none; transition: border-color 0.2s; }
+  input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+  input.error-field, select.error-field, textarea.error-field { border-color: #e05c5c; }
+
+  /* ── Logo ── */
+  .logo-small { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .logo-small .logo-icon { font-size: 1.6rem; }
+  .logo-small .logo-text { font-size: 1.2rem; font-weight: 700; color: var(--primary); }
+
+  /* ── Loading ── */
+  .loading-card { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 12px; color: var(--muted); }
+  .loading-card .spinner-lg { width: 36px; height: 36px; border: 3px solid #f0ece7; border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; }
 </style>
 {% endblock %}
 
 {% block body %}
-<div class="logo" style="margin-bottom:16px">
-  <span>🌐💕</span>
-  <h1 style="font-size:1.6rem">Lingual</h1>
+<div class="logo-small">
+  <span class="logo-icon">🌐💕</span>
+  <span class="logo-text">Lingual</span>
 </div>
 
 <div class="nav">
-  <button class="nav-btn active" data-tab="discover">Discover</button>
-  <button class="nav-btn" data-tab="matches">Matches</button>
+  <button class="nav-btn active" data-tab="discover">
+    Discover
+  </button>
+  <button class="nav-btn" data-tab="matches">
+    Matches
+    <span class="nav-badge" id="match-badge" style="display:none">0</span>
+  </button>
   <button class="nav-btn" data-tab="chat">Chat</button>
   <button class="nav-btn" data-tab="profile">Profile</button>
 </div>
@@ -67,9 +186,9 @@
 <!-- DISCOVER -->
 <div class="section active" id="discover-section">
   <div class="swipe-area" id="swipe-area">
-    <div class="no-profiles" id="no-profiles" style="display:none">
-      <div style="font-size:3rem">😢</div>
-      <p>No more profiles nearby.<br>Check back later!</p>
+    <div class="loading-card" id="swipe-loading">
+      <div class="spinner-lg"></div>
+      <span>Finding people…</span>
     </div>
   </div>
 </div>
@@ -81,19 +200,27 @@
 
 <!-- CHAT -->
 <div class="section" id="chat-section">
-  <div id="chat-list-placeholder" class="chat-empty">Select a match to start chatting</div>
+  <div id="chat-list-placeholder" class="chat-empty">
+    <span class="big-emoji">💬</span>
+    Select a match to start chatting
+  </div>
   <div class="chat-wrapper" id="chat-wrapper">
-    <div class="chat-header" id="chat-header">
+    <div class="chat-header">
       <button class="back-btn" id="back-to-matches">←</button>
-      <div>
-        <div style="font-weight:600" id="chat-with-name"></div>
-        <div style="font-size:0.8rem;color:#888" id="chat-with-lang"></div>
+      <div class="chat-header-info">
+        <div class="chat-header-name" id="chat-with-name"></div>
+        <div class="chat-header-lang" id="chat-with-lang"></div>
       </div>
     </div>
     <div class="chat-messages" id="chat-messages"></div>
-    <div class="typing" id="typing-indicator"></div>
+    <div class="typing-indicator-wrap">
+      <div class="typing-dots" id="typing-indicator" style="display:none">
+        <span></span><span></span><span></span>
+        <span style="margin-left:4px;font-size:0.75rem">typing…</span>
+      </div>
+    </div>
     <div class="chat-input-area">
-      <input class="chat-input" id="chat-input" placeholder="Write something..." autocomplete="off">
+      <input class="chat-input" id="chat-input" placeholder="Write something…" autocomplete="off">
       <button class="send-btn" id="send-btn">Send</button>
     </div>
   </div>
@@ -102,92 +229,180 @@
 <!-- PROFILE -->
 <div class="section" id="profile-section">
   <div class="card profile-edit-card">
-    <div id="profile-error"></div>
+    <div id="profile-msg"></div>
+    <div class="photo-upload-area" id="photo-upload-area" onclick="document.getElementById('photo-input').click()">
+      <div class="photo-upload-preview" id="photo-preview">📷</div>
+      <span class="photo-upload-label">Tap to upload photo</span>
+      <input type="file" class="photo-upload-input" id="photo-input" accept="image/jpeg,image/png,image/webp">
+    </div>
     <form id="profile-form">
       <label>Name</label>
-      <input type="text" name="name" id="edit-name">
+      <input type="text" name="name" id="edit-name" placeholder="Your name">
       <label>Bio</label>
-      <textarea name="bio" id="edit-bio" rows="3" style="resize:none"></textarea>
+      <textarea name="bio" id="edit-bio" rows="3" placeholder="Tell others about yourself…" style="resize:none"></textarea>
       <label>You speak (native)</label>
       <select name="native_lang" id="edit-native"></select>
       <label>You're learning</label>
       <select name="learning_lang" id="edit-learning"></select>
       <label>Proficiency</label>
-           <select name="proficiency" id="edit-prof"></select>
-      <button type="submit" class="btn btn-primary">Save Changes</button>
+      <select name="proficiency" id="edit-prof"></select>
+      <button type="submit" class="btn btn-primary" id="profile-save-btn">Save Changes</button>
     </form>
-    <button class="btn btn-secondary" style="margin-top:12px" onclick="document.location='/'">Back to App</button>
   </div>
 </div>
 
+<!-- Match Banner -->
 <div id="match-banner" class="match-banner" style="display:none">
   <div class="match-card">
-    <div style="font-size:4rem">💕</div>
+    <span class="big-emoji">💕</span>
     <h2>It's a Match!</h2>
-    <p>You and <span id="match-name"></span> liked each other. Start chatting!</p>
+    <p>You and <strong id="match-name"></strong> liked each other.<br>Start chatting now!</p>
     <button class="btn btn-primary" onclick="closeMatchBanner()">Chat Now</button>
   </div>
 </div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
 {% endblock %}
 
 {% block script %}
 <script>
-// ── Tab navigation
+// ── Globals ──
+let CURRENT_USER_ID = null;
+let profiles = [];
+let currentIndex = 0;
+let matches = [];
+let activeMatchId = null;
+let lastMsgId = 0;
+let typingTimer = null;
+let typingPollTimer = null;
+let typingInterval = null;
+let eventSource = null;
+
+// ── Tab navigation ──
 const sections = document.querySelectorAll('.section');
 const navBtns = document.querySelectorAll('.nav-btn');
 navBtns.forEach(btn => {
-  btn.onclick = () => {
+  btn.addEventListener('click', () => {
     navBtns.forEach(b => b.classList.remove('active'));
     sections.forEach(s => s.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById(btn.dataset.tab + '-section').classList.add('active');
     if (btn.dataset.tab === 'matches') loadMatches();
     if (btn.dataset.tab === 'profile') loadProfile();
-  };
+  });
 });
 
-// ── Auth check
+function switchTab(tab) {
+  navBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  sections.forEach(s => s.classList.toggle('active', s.id === tab + '-section'));
+}
+
+// ── Auth check ──
 async function requireAuth() {
   const r = await fetch('/api/profile', { credentials: 'include' });
   if (r.status === 401) { window.location.href = '/'; return null; }
   return r.json();
 }
 
-// ── Load profile edit
-async function loadProfile() {
-  const user = await requireAuth();
-  if (!user) return;
-  document.getElementById('edit-name').value = user.name;
-  document.getElementById('edit-bio').value = user.bio || '';
-  populateLangSelect('edit-native', user.native_lang);
-  populateLangSelect('edit-learning', user.learning_lang);
-  document.getElementById('edit-prof').value = user.proficiency;
+// ── Toast ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ── LANGS ──
+const LANGS = [
+  ['Spanish','🇪🇸'],['French','🇫🇷'],['German','🇩🇪'],['Italian','🇮🇹'],
+  ['Portuguese','🇵🇹'],['Japanese','🇯🇵'],['Korean','🇰🇷'],
+  ['Mandarin Chinese','🇨🇳'],['Russian','🇷🇺'],['Arabic','🇸🇦'],
+  ['Dutch','🇳🇱'],['Swedish','🇸🇪'],['English','🇬🇧'],
+];
+const PROF_COLORS = { beginner: '#4CAF50', intermediate: '#ff9800', advanced: '#e07b53' };
+
+function getLangFlag(lang) {
+  const entry = LANGS.find(([l]) => l === lang);
+  return entry ? entry[1] : '🌍';
 }
 
 function populateLangSelect(id, current) {
   const sel = document.getElementById(id);
   sel.innerHTML = '';
-  const LANGS = [['Spanish','🇪🇸'],['French','🇫🇷'],['German','🇩🇪'],['Italian','🇮🇹'],['Portuguese','🇵🇹'],['Japanese','🇯🇵'],['Korean','🇰🇷'],['Mandarin Chinese','🇨🇳'],['Russian','🇷🇺'],['Arabic','🇸🇦'],['Dutch','🇳🇱'],['Swedish','🇸🇪'],['English','🇬🇧']];
-  LANGS.forEach(([lang,flag]) => {
+  LANGS.forEach(([lang, flag]) => {
     const opt = document.createElement('option');
-    opt.value = lang; opt.textContent = flag + ' ' + lang;
+    opt.value = lang;
+    opt.textContent = flag + ' ' + lang;
     if (lang === current) opt.selected = true;
     sel.appendChild(opt);
   });
 }
 
-document.getElementById('profile-form').onsubmit = async e => {
+// ── Profile ──
+async function loadProfile() {
+  const user = await requireAuth();
+  if (!user) return;
+  document.getElementById('edit-name').value = user.name || '';
+  document.getElementById('edit-bio').value = user.bio || '';
+  populateLangSelect('edit-native', user.native_lang || 'English');
+  populateLangSelect('edit-learning', user.learning_lang || 'Spanish');
+  document.getElementById('edit-prof').value = user.proficiency || 'beginner';
+  updatePhotoPreview(user.photo_url);
+}
+
+function updatePhotoPreview(url) {
+  const preview = document.getElementById('photo-preview');
+  if (url) {
+    preview.innerHTML = `<img src="${url}" alt="Profile photo">`;
+  } else {
+    const user = { name: document.getElementById('edit-name').value || '' };
+    const initial = user.name.charAt(0).toUpperCase() || '👤';
+    preview.innerHTML = `<span style="font-size:2.5rem">${initial}</span>`;
+  }
+}
+
+// Photo upload
+document.getElementById('photo-input').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append('photo', file);
+  const r = await fetch('/api/upload-photo', { method: 'POST', body: fd, credentials: 'include' });
+  const json = await r.json();
+  if (r.ok) {
+    updatePhotoPreview(json.photo_url);
+  } else {
+    showToast(json.error || 'Upload failed');
+  }
+});
+
+document.getElementById('profile-form').addEventListener('submit', async e => {
   e.preventDefault();
+  const btn = document.getElementById('profile-save-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Saving…';
   const fd = new FormData(e.target);
   const data = Object.fromEntries(fd.entries());
-  const r = await fetch('/api/profile', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data), credentials:'include' });
-  if (r.ok) { document.getElementById('profile-error').innerHTML = '<div class="success">Saved!</div>'; }
-};
+  const r = await fetch('/api/profile', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+    credentials: 'include',
+  });
+  const msg = document.getElementById('profile-msg');
+  if (r.ok) {
+    msg.innerHTML = '<div class="form-success">✓ Saved!</div>';
+    updatePhotoPreview(data.photo_url || null);
+  } else {
+    msg.innerHTML = '<div class="form-error">Failed to save</div>';
+  }
+  btn.disabled = false;
+  btn.textContent = 'Save Changes';
+  setTimeout(() => { msg.innerHTML = ''; }, 3000);
+});
 
-// ── Discover / Swipe
-let profiles = [];
-let currentIndex = 0;
-
+// ── Discover / Swipe ──
 async function loadDiscover() {
   const r = await fetch('/api/discover', { credentials: 'include' });
   if (!r.ok) return;
@@ -196,37 +411,151 @@ async function loadDiscover() {
   renderSwipeCard();
 }
 
+function buildCardHTML(p) {
+  const flag = getLangFlag(p.learning_lang);
+  const nativeFlag = getLangFlag(p.native_lang);
+  const profColor = PROF_COLORS[p.proficiency] || '#888';
+  const photoHTML = p.photo_url
+    ? `<img src="${p.photo_url}" alt="${p.name}">`
+    : `<div class="profile-photo-placeholder">${flag}</div>`;
+  const profBadgeColor = profColor;
+  return `
+    <div class="swipe-card-outer">
+      <div class="swipe-card-inner" id="swipe-card"
+        data-x="0" data-swiped="false"
+        onmousedown="startDrag(event)" ontouchstart="startDrag(event)"
+      >
+        <div class="swipe-overlay like" id="overlay-like">♥</div>
+        <div class="swipe-overlay pass" id="overlay-pass">✗</div>
+        <div class="profile-card-header">
+          <div class="profile-photo-wrap">
+            ${photoHTML}
+            <div class="profile-flag">${flag}</div>
+            <div class="prof-badge" style="color:${profBadgeColor}">${p.proficiency}</div>
+          </div>
+          <div class="profile-name">${p.name}</div>
+          <div class="profile-lang">${nativeFlag} Native · ${flag} Learning ${p.learning_lang}</div>
+          <div class="prof-divider"></div>
+          <div class="profile-bio">${p.bio || 'No bio yet'}</div>
+        </div>
+      </div>
+    </div>
+    <div class="swipe-actions">
+      <button class="swipe-btn swipe-pass" id="btn-pass" onclick="doSwipe('pass')" title="Pass">✗</button>
+      <button class="swipe-btn swipe-like" id="btn-like" onclick="doSwipe('like')" title="Like">♥</button>
+    </div>`;
+}
+
 function renderSwipeCard() {
   const area = document.getElementById('swipe-area');
   if (currentIndex >= profiles.length) {
-    area.innerHTML = '<div class="no-profiles"><div style="font-size:3rem">😢</div><p>No more profiles nearby.<br>Check back later!</p></div>';
+    area.innerHTML = `
+      <div class="no-profiles">
+        <span class="big-emoji">🌍</span>
+        <p>No more profiles nearby.<br>Check back later!</p>
+      </div>`;
     return;
   }
   const p = profiles[currentIndex];
-  const langs = {'Spanish':'🇪🇸','French':'🇫🇷','German':'🇩🇪','Italian':'🇮🇹','Portuguese':'🇵🇹','Japanese':'🇯🇵','Korean':'🇰🇷','Mandarin Chinese':'🇨🇳','Russian':'🇷🇺','Arabic':'🇸🇦','Dutch':'🇳🇱','Swedish':'🇸🇪','English':'🇬🇧'};
-  const flag = langs[p.learning_lang] || '🌍';
-  const profColors = {'beginner':'#4CAF50','intermediate':'#ff9800','advanced':'#e07b53'};
-  const profColor = profColors[p.proficiency] || '#888';
-  area.innerHTML = `
-    <div class="profile-card" id="current-card">
-      <div class="profile-photo">${flag}</div>
-      <div class="profile-name">${p.name}</div>
-      <div class="profile-lang">🌍 Learning ${p.learning_lang} · ${p.proficiency} <span style="color:${profColor}">●</span></div>
-      <div class="profile-bio">${p.bio || 'No bio yet'}</div>
-      <div class="swipe-actions">
-        <button class="swipe-btn swipe-pass" onclick="doSwipe('pass')">✗</button>
-        <button class="swipe-btn swipe-like" onclick="doSwipe('like')">♥</button>
-      </div>
-    </div>`;
+  area.innerHTML = buildCardHTML(p);
+  // Arrow keys
+  document.onkeydown = handleKeydown;
+}
+
+function handleKeydown(e) {
+  if (!document.getElementById('discover-section').classList.contains('active')) return;
+  if (e.key === 'ArrowLeft') doSwipe('pass');
+  else if (e.key === 'ArrowRight') doSwipe('like');
+}
+
+// Drag-to-swipe
+let dragStartX = 0, dragStartY = 0, currentX = 0, isDragging = false;
+const THRESHOLD = 100;
+
+function startDrag(e) {
+  const card = document.getElementById('swipe-card');
+  if (!card || card.dataset.swiped === 'true') return;
+  isDragging = true;
+  dragStartX = e.type === 'mousedown' ? e.clientX : e.touches[0].clientX;
+  dragStartY = e.type === 'mousedown' ? e.clientY : e.touches[0].clientY;
+  currentX = parseFloat(card.dataset.x) || 0;
+  card.classList.add('dragging');
+
+  const moveHandler = (ev) => {
+    if (!isDragging) return;
+    const clientX = ev.type === 'mousemove' ? ev.clientX : ev.touches[0].clientX;
+    const dx = clientX - dragStartX;
+    const dy = ev.type === 'mousemove' ? ev.clientY - dragStartY : 0;
+    const rotation = dx * 0.08;
+    card.style.transform = `translateX(${currentX + dx}px) translateY(${dy * 0.3}px) rotate(${rotation}deg)`;
+    // Overlays
+    const likeOverlay = document.getElementById('overlay-like');
+    const passOverlay = document.getElementById('overlay-pass');
+    if (likeOverlay && passOverlay) {
+      const progress = Math.min(Math.abs(dx) / THRESHOLD, 1);
+      if (dx > 0) {
+        likeOverlay.style.opacity = progress;
+        passOverlay.style.opacity = 0;
+      } else {
+        passOverlay.style.opacity = progress;
+        likeOverlay.style.opacity = 0;
+      }
+    }
+  };
+
+  const endHandler = (ev) => {
+    if (!isDragging) return;
+    isDragging = false;
+    card.classList.remove('dragging');
+    const clientX = ev.type === 'mousemove' ? (ev.clientX || ev.changedTouches?.[0]?.clientX || dragStartX) : (ev.changedTouches?.[0]?.clientX || dragStartX);
+    const dx = clientX - dragStartX;
+    if (Math.abs(dx) > THRESHOLD) {
+      commitSwipe(dx > 0 ? 'like' : 'pass');
+    } else {
+      card.style.transform = '';
+      document.getElementById('overlay-like').style.opacity = 0;
+      document.getElementById('overlay-pass').style.opacity = 0;
+      card.dataset.x = '0';
+    }
+    document.removeEventListener('mousemove', moveHandler);
+    document.removeEventListener('mouseup', endHandler);
+    document.removeEventListener('touchmove', moveHandler);
+    document.removeEventListener('touchend', endHandler);
+  };
+
+  document.addEventListener('mousemove', moveHandler);
+  document.addEventListener('mouseup', endHandler);
+  document.addEventListener('touchmove', moveHandler, { passive: true });
+  document.addEventListener('touchend', endHandler);
+}
+
+function commitSwipe(direction) {
+  const card = document.getElementById('swipe-card');
+  if (!card) return;
+  card.dataset.swiped = 'true';
+  const rotation = direction === 'like' ? 30 : -30;
+  card.style.transition = 'transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+  card.style.transform = `translateX(${direction === 'like' ? 500 : -500}px) rotate(${rotation}deg)`;
+  document.getElementById('overlay-like').style.opacity = direction === 'like' ? 1 : 0;
+  document.getElementById('overlay-pass').style.opacity = direction === 'pass' ? 1 : 0;
+  setTimeout(() => doSwipe(direction), 200);
 }
 
 async function doSwipe(direction) {
   if (currentIndex >= profiles.length) return;
   const p = profiles[currentIndex];
-  const r = await fetch('/api/swipe', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({target_id: p.id, direction}), credentials:'include' });
+  document.getElementById('btn-pass').disabled = true;
+  document.getElementById('btn-like').disabled = true;
+  const r = await fetch('/api/swipe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ target_id: p.id, direction }),
+    credentials: 'include',
+  });
   const json = await r.json();
   if (json.matched) showMatchBanner(p.name);
   currentIndex++;
+  document.onkeydown = null;
   renderSwipeCard();
 }
 
@@ -236,47 +565,67 @@ function showMatchBanner(name) {
 }
 function closeMatchBanner() {
   document.getElementById('match-banner').style.display = 'none';
-  navBtns[1].click(); // go to matches tab
+  switchTab('matches');
+  loadMatches();
 }
 
-// ── Matches
-let matches = [];
-let activeMatchId = null;
-let lastMsgId = 0;
-
+// ── Matches ──
 async function loadMatches() {
   const r = await fetch('/api/matches', { credentials: 'include' });
   if (!r.ok) return;
   matches = await r.json();
   const list = document.getElementById('matches-list');
   if (!matches.length) {
-    list.innerHTML = '<div style="text-align:center;color:#aaa;padding:40px">No matches yet — keep swiping!</div>';
+    list.innerHTML = `
+      <div class="match-empty">
+        <span class="big-emoji">💔</span>
+        <p>No matches yet — keep swiping!</p>
+      </div>`;
     return;
   }
-  const langs = {'Spanish':'🇪🇸','French':'🇫🇷','German':'🇩🇪','Italian':'🇮🇹','Portuguese':'🇵🇹','Japanese':'🇯🇵','Korean':'🇰🇷','Mandarin Chinese':'🇨🇳','Russian':'🇷🇺','Arabic':'🇸🇦','Dutch':'🇳🇱','Swedish':'🇸🇪','English':'🇬🇧'};
   list.innerHTML = matches.map(m => {
-    const flag = langs[m.learning_lang] || '🌍';
-    return `<div class="match-item" onclick="openChat(${m.id}, '${m.name}', '${m.learning_lang}')">
-      <div class="match-avatar">${flag}</div>
+    const flag = getLangFlag(m.learning_lang);
+    const photoHTML = m.photo_url
+      ? `<img src="${m.photo_url}" alt="${m.name}">`
+      : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:1.4rem">${flag}</div>`;
+    const onlineHTML = m.online ? '<div class="online-dot"></div>' : '';
+    const unreadHTML = m.unread_count > 0 ? `<div class="unread-badge">${m.unread_count}</div>` : '';
+    return `<div class="match-item ${m.unread_count > 0 ? 'unread' : ''}" onclick="openChat(${m.id}, '${m.name.replace(/'/g, "\\'")}', '${m.learning_lang}')">
+      <div class="match-avatar">${photoHTML}${onlineHTML}</div>
       <div class="match-info">
-        <div class="match-name">${m.name}</div>
+        <div class="match-name">${m.name}${unreadHTML}</div>
         <div class="match-lang">Learning ${m.learning_lang}</div>
       </div>
     </div>`;
   }).join('');
+
+  // Update nav badge
+  const total = matches.reduce((s, m) => s + (m.unread_count || 0), 0);
+  const badge = document.getElementById('match-badge');
+  if (total > 0) {
+    badge.textContent = total > 9 ? '9+' : total;
+    badge.style.display = 'flex';
+  } else {
+    badge.style.display = 'none';
+  }
 }
+
+// ── Chat ──
+let readReceipts = {};
 
 function openChat(matchId, name, lang) {
   activeMatchId = matchId;
   lastMsgId = 0;
+  readReceipts = {};
   document.getElementById('chat-list-placeholder').style.display = 'none';
   document.getElementById('chat-wrapper').style.display = 'flex';
   document.getElementById('chat-with-name').textContent = name;
   document.getElementById('chat-with-lang').textContent = 'Learning ' + lang;
-  document.getElementById('chat-messages').innerHTML = '<div style="text-align:center;color:#aaa;padding:20px">Loading...</div>';
+  document.getElementById('chat-messages').innerHTML = '<div style="text-align:center;color:#aaa;padding:20px">Loading…</div>';
+  switchTab('chat');
   loadMessages();
   connectSSE();
-  navBtns[2].click();
+  startTypingPoll();
 }
 
 async function loadMessages() {
@@ -284,20 +633,44 @@ async function loadMessages() {
   const r = await fetch(`/api/chat/${activeMatchId}/messages`, { credentials: 'include' });
   if (!r.ok) return;
   const msgs = await r.json();
+  // Load read receipts
+  const rr = await fetch(`/api/chat/${activeMatchId}/read`, { credentials: 'include' });
+  if (rr.ok) readReceipts = await rr.json();
   const box = document.getElementById('chat-messages');
-  box.innerHTML = msgs.map(m => buildMsgHTML(m)).join('');
+  box.innerHTML = msgs.map(m => buildMsgHTML(m, readReceipts)).join('');
   box.scrollTop = box.scrollHeight;
-  if (msgs.length) lastMsgId = msgs[msgs.length - 1].id;
+  if (msgs.length) {
+    lastMsgId = msgs[msgs.length - 1].id;
+    // Mark as read
+    fetch(`/api/chat/${activeMatchId}/read`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ last_read_id: lastMsgId }),
+      credentials: 'include',
+    });
+  }
 }
 
-function buildMsgHTML(m) {
-  const cls = m.sender_id === CURRENT_USER_ID ? 'msg-sent' : 'msg-received';
+function buildMsgHTML(m, rr) {
+  const isMe = m.sender_id === CURRENT_USER_ID;
+  const cls = isMe ? 'msg-sent' : 'msg-received';
   const correction = m.corrected_body && m.corrected_body !== m.body
-    ? `<div class="msg-correction">✨ ${m.corrected_body}</div>` : '';
-  return `<div class="msg ${cls}">${m.body}${correction}</div>`;
+    ? `<div class="msg-correction">${m.corrected_body}</div>` : '';
+
+  // Read receipts
+  let receiptHTML = '';
+  if (isMe) {
+    const myLastRead = rr['last_read_them'] || 0;
+    const theirLastRead = rr['last_read_me'] || 0;
+    if (m.id <= theirLastRead) {
+      receiptHTML = '<span class="msg-receipt read" title="Read">✓✓</span>';
+    } else {
+      receiptHTML = '<span class="msg-receipt sent" title="Sent">✓</span>';
+    }
+  }
+  return `<div class="msg ${cls}" data-id="${m.id}">${m.body}${correction}${receiptHTML}</div>`;
 }
 
-let eventSource = null;
 function connectSSE() {
   if (eventSource) eventSource.close();
   eventSource = new EventSource(`/api/chat/${activeMatchId}/stream?last_id=${lastMsgId}`, { withCredentials: true });
@@ -305,9 +678,17 @@ function connectSSE() {
     try {
       const msg = JSON.parse(e.data);
       const box = document.getElementById('chat-messages');
-      box.insertAdjacentHTML('beforeend', buildMsgHTML(msg));
-      box.scrollTop = box.scrollHeight;
+      const shouldScroll = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+      box.insertAdjacentHTML('beforeend', buildMsgHTML(msg, {}));
+      if (shouldScroll) box.scrollTop = box.scrollHeight;
       lastMsgId = msg.id;
+      // Mark as read
+      fetch(`/api/chat/${activeMatchId}/read`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ last_read_id: msg.id }),
+        credentials: 'include',
+      });
     } catch(err) {}
   };
   eventSource.onerror = () => {
@@ -316,40 +697,129 @@ function connectSSE() {
   };
 }
 
+// Typing indicators
+const chatInput = document.getElementById('chat-input');
+chatInput.addEventListener('input', () => {
+  if (!activeMatchId) return;
+  if (typingInterval) clearInterval(typingInterval);
+  fetch(`/api/chat/${activeMatchId}/typing`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ typing: true }),
+    credentials: 'include',
+  });
+  typingInterval = setInterval(() => {
+    fetch(`/api/chat/${activeMatchId}/typing`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ typing: true }),
+      credentials: 'include',
+    });
+  }, 2000);
+  // Stop typing after 3s of no input
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(() => {
+    clearInterval(typingInterval);
+    fetch(`/api/chat/${activeMatchId}/typing`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ typing: false }),
+      credentials: 'include',
+    });
+  }, 3000);
+});
+
+function startTypingPoll() {
+  if (typingPollTimer) clearInterval(typingPollTimer);
+  typingPollTimer = setInterval(async () => {
+    if (!activeMatchId) return;
+    const r = await fetch(`/api/chat/${activeMatchId}/typing`, { credentials: 'include' });
+    if (!r.ok) return;
+    const data = await r.json();
+    const indicator = document.getElementById('typing-indicator');
+    indicator.style.display = data.typing ? 'inline-flex' : 'none';
+  }, 3000);
+}
+
 async function sendMessage() {
   const input = document.getElementById('chat-input');
   const body = input.value.trim();
   if (!body || !activeMatchId) return;
   input.value = '';
-  const r = await fetch(`/api/chat/${activeMatchId}/messages`, {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({body}), credentials:'include'
+  clearInterval(typingInterval);
+  clearTimeout(typingTimer);
+  fetch(`/api/chat/${activeMatchId}/typing`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ typing: false }),
+    credentials: 'include',
   });
-  if (!r.ok) return;
+
+  const btn = document.getElementById('send-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+
+  const r = await fetch(`/api/chat/${activeMatchId}/messages`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ body }),
+    credentials: 'include',
+  });
+  if (!r.ok) { btn.disabled = false; btn.textContent = 'Send'; return; }
   const msg = await r.json();
   const box = document.getElementById('chat-messages');
-  box.insertAdjacentHTML('beforeend', buildMsgHTML(msg));
+  box.insertAdjacentHTML('beforeend', buildMsgHTML(msg, {}));
   box.scrollTop = box.scrollHeight;
   lastMsgId = msg.id;
+  btn.disabled = false;
+  btn.textContent = 'Send';
 }
 
-document.getElementById('send-btn').onclick = sendMessage;
-document.getElementById('chat-input').onkeydown = e => { if (e.key === 'Enter') sendMessage(); };
-document.getElementById('back-to-matches').onclick = () => {
+document.getElementById('send-btn').addEventListener('click', sendMessage);
+document.getElementById('chat-input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+document.getElementById('back-to-matches').addEventListener('click', () => {
   if (eventSource) eventSource.close();
+  if (typingPollTimer) clearInterval(typingPollTimer);
+  if (typingInterval) clearInterval(typingInterval);
   activeMatchId = null;
   document.getElementById('chat-wrapper').style.display = 'none';
   document.getElementById('chat-list-placeholder').style.display = 'block';
-  document.getElementById('chat-list-placeholder').textContent = 'Select a match to start chatting';
-};
+  document.getElementById('chat-list-placeholder').innerHTML = '<span class="big-emoji">💬</span> Select a match to start chatting';
+});
 
-// ── Init
-let CURRENT_USER_ID = null;
+// ── SSE for notifications ──
+let notifSource = null;
+function connectNotifSSE() {
+  notifSource = new EventSource('/api/events', { withCredentials: true });
+  notifSource.onmessage = e => {
+    try {
+      const data = JSON.parse(e.data);
+      if (data.type === 'new_match') {
+        showToast('💕 New match! Someone liked you back');
+        loadMatches();
+      }
+    } catch(err) {}
+  };
+  notifSource.onerror = () => {
+    notifSource.close();
+    setTimeout(connectNotifSSE, 5000);
+  };
+}
+
+// ── Heartbeat ──
+setInterval(() => {
+  fetch('/api/heartbeat', { method: 'POST', credentials: 'include' });
+}, 30000);
+
+// ── Init ──
 (async () => {
   const user = await requireAuth();
   if (!user) return;
   CURRENT_USER_ID = user.id;
   loadDiscover();
+  connectNotifSSE();
+  // Start heartbeat immediately
+  fetch('/api/heartbeat', { method: 'POST', credentials: 'include' });
 })();
 </script>
 {% endblock %}
