@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Lingual — Learn Languages, Find Love{% endblock %}
+{% block body %}
+<div class="logo">
+  <span>🌐💕</span>
+  <h1>Lingual</h1>
+</div>
+<p class="tagline">Learn a language. Find someone real.</p>
+
+<div class="features">
+  <div class="feature">
+    <div class="feature-icon">🌍</div>
+    <div class="feature-text">Match by language</div>
+  </div>
+  <div class="feature">
+    <div class="feature-icon">💬</div>
+    <div class="feature-text">Chat & correct</div>
+  </div>
+  <div class="feature">
+    <div class="feature-icon">✨</div>
+    <div class="feature-text">AI grammar help</div>
+  </div>
+  <div class="feature">
+    <div class="feature-icon">🇪🇸🇫🇷🇩🇪</div>
+    <div class="feature-text">12 languages</div>
+  </div>
+</div>
+
+<div class="card" id="login-card">
+  <h2 style="margin-bottom:16px;text-align:center">Welcome back</h2>
+  <div id="login-error"></div>
+  <form id="login-form">
+    <label>Email</label>
+    <input type="email" name="email" placeholder="you@example.com" required>
+    <label>Password</label>
+    <input type="password" name="password" placeholder="••••••••" required>
+    <button type="submit" class="btn btn-primary">Log In</button>
+  </form>
+  <div class="toggle">Don't have an account? <a href="#" id="show-register">Sign up</a></div>
+</div>
+
+<div class="card" id="register-card" style="display:none">
+  <h2 style="margin-bottom:16px;text-align:center">Create account</h2>
+  <div id="register-error"></div>
+  <form id="register-form">
+    <label>Your name</label>
+    <input type="text" name="name" placeholder="Your name" required>
+    <label>Email</label>
+    <input type="email" name="email" placeholder="you@example.com" required>
+    <label>Password</label>
+    <input type="password" name="password" placeholder="Min 6 characters" required>
+    <label>You speak (native)</label>
+    <select name="native_lang">
+      {% for lang, flag in languages %}
+      <option value="{{ lang }}">{{ flag }} {{ lang }}</option>
+      {% endfor %}
+    </select>
+    <label>You're learning</label>
+    <select name="learning_lang">
+      {% for lang, flag in languages %}
+      <option value="{{ lang }}" {{ 'selected' if lang == 'Spanish' else '' }}>{{ flag }} {{ lang }}</option>
+      {% endfor %}
+    </select>
+    <label>Proficiency</label>
+    <select name="proficiency">
+      <option value="beginner">Beginner</option>
+      <option value="intermediate">Intermediate</option>
+      <option value="advanced">Advanced</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Create Account</button>
+  </form>
+  <div class="toggle">Already have an account? <a href="#" id="show-login">Log in</a></div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+const loginForm = document.getElementById('login-form');
+const registerForm = document.getElementById('register-form');
+const loginCard = document.getElementById('login-card');
+const registerCard = document.getElementById('register-card');
+
+document.getElementById('show-register').onclick = e => { e.preventDefault(); loginCard.style.display='none'; registerCard.style.display='block'; };
+document.getElementById('show-login').onclick = e => { e.preventDefault(); registerCard.style.display='none'; loginCard.style.display='block'; };
+
+loginForm.onsubmit = async e => {
+  e.preventDefault();
+  const fd = new FormData(loginForm);
+  const res = await fetch('/login', { method:'POST', body: fd, credentials:'include' });
+  const json = await res.json();
+  if (json.success) { window.location.href = '/'; }
+  else { document.getElementById('login-error').innerHTML = `<div class="error">${json.error}</div>`; }
+};
+
+registerForm.onsubmit = async e => {
+  e.preventDefault();
+  const fd = new FormData(registerForm);
+  const res = await fetch('/register', { method:'POST', body: fd, credentials:'include' });
+  const json = await res.json();
+  if (json.success) { window.location.href = '/'; }
+  else { document.getElementById('register-error').innerHTML = `<div class="error">${json.error}</div>`; }
+};
+</script>
+{% endblock %}

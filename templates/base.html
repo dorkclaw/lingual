@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Lingual{% endblock %}</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f0eb; color: #333; }
+  .container { max-width: 480px; margin: 0 auto; padding: 20px; }
+  h1 { font-size: 2.5rem; text-align: center; margin-bottom: 8px; }
+  .tagline { text-align: center; color: #888; margin-bottom: 32px; }
+  .card { background: white; border-radius: 16px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 16px; }
+  input, select, textarea { width: 100%; padding: 12px; border: 1.5px solid #ddd; border-radius: 10px; font-size: 1rem; margin-bottom: 12px; outline: none; transition: border-color 0.2s; }
+  input:focus, select:focus, textarea:focus { border-color: #e07b53; }
+  .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: opacity 0.2s, transform 0.1s; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: #e07b53; color: white; }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-secondary { background: #f0ece7; color: #555; }
+  .btn-danger { background: #e05c5c; color: white; }
+  .toggle { text-align: center; margin-top: 16px; font-size: 0.9rem; color: #888; }
+  .toggle a { color: #e07b53; text-decoration: none; font-weight: 600; }
+  .error { background: #fee; color: #c44; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; }
+  .success { background: #efe; color: #484; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; }
+  .lang-flag { font-size: 1.4rem; margin-right: 6px; }
+  label { display: block; font-size: 0.85rem; color: #888; margin-bottom: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .logo { text-align: center; margin-bottom: 24px; }
+  .logo span { font-size: 3rem; }
+  .logo h1 { margin-top: 8px; font-size: 2rem; }
+  .features { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 24px 0; }
+  .feature { background: white; border-radius: 12px; padding: 16px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .feature-icon { font-size: 1.8rem; margin-bottom: 6px; }
+  .feature-text { font-size: 0.85rem; color: #666; }
+  @media (max-width: 480px) { .container { padding: 16px; } }
+</style>
+{% block style %}{% endblock %}
+</head>
+<body>
+<div class="container">
+{% block body %}{% endblock %}
+</div>
+{% block script %}{% endblock %}
+</body>
+</html>

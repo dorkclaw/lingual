@@ -1,0 +1,355 @@
+{% extends "base.html" %}
+{% block title %}Lingual — Dashboard{% endblock %}
+{% block style %}
+<style>
+  .nav { display: flex; gap: 4px; margin-bottom: 20px; }
+  .nav-btn { flex: 1; padding: 10px; border: none; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; background: #f0ece7; color: #666; }
+  .nav-btn.active { background: #e07b53; color: white; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .swipe-area { position: relative; height: 520px; overflow: hidden; border-radius: 16px; }
+  .profile-card { position: absolute; inset: 0; background: white; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.12); padding: 20px; display: flex; flex-direction: column; overflow: hidden; }
+  .profile-photo { width: 100%; height: 240px; border-radius: 12px; background: #f0ece7; display: flex; align-items: center; justify-content: center; font-size: 4rem; margin-bottom: 14px; object-fit: cover; }
+  .profile-name { font-size: 1.4rem; font-weight: 700; margin-bottom: 4px; }
+  .profile-lang { color: #888; font-size: 0.9rem; margin-bottom: 8px; }
+  .profile-bio { font-size: 0.95rem; color: #555; line-height: 1.5; flex: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+  .swipe-actions { display: flex; gap: 16px; margin-top: 14px; }
+  .swipe-btn { flex: 1; padding: 14px; border: none; border-radius: 50%; font-size: 1.5rem; cursor: pointer; transition: transform 0.15s; }
+  .swipe-btn:hover { transform: scale(1.1); }
+  .swipe-pass { background: #f0ece7; color: #aaa; }
+  .swipe-like { background: #e07b53; color: white; }
+  .no-profiles { text-align: center; padding: 60px 20px; color: #aaa; }
+  .no-profiles p { margin-top: 12px; font-size: 1.1rem; }
+  .match-banner { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  .match-card { background: white; border-radius: 20px; padding: 40px; text-align: center; max-width: 320px; width: 90%; }
+  .match-card h2 { font-size: 2rem; margin-bottom: 8px; }
+  .match-card p { color: #888; margin-bottom: 20px; }
+  .matches-grid { display: flex; flex-direction: column; gap: 12px; }
+  .match-item { background: white; border-radius: 12px; padding: 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.06); transition: transform 0.1s; }
+  .match-item:hover { transform: scale(1.01); }
+  .match-avatar { width: 48px; height: 48px; border-radius: 50%; background: #f0ece7; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; }
+  .match-info { flex: 1; min-width: 0; }
+  .match-name { font-weight: 600; font-size: 0.95rem; }
+  .match-lang { font-size: 0.8rem; color: #888; }
+  .chat-wrapper { display: none; flex-direction: column; height: calc(100vh - 120px); }
+  .chat-header { background: white; border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+  .back-btn { background: none; border: none; font-size: 1.2rem; cursor: pointer; padding: 4px; }
+  .chat-messages { flex: 1; overflow-y: auto; background: white; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+  .msg { max-width: 75%; padding: 10px 14px; border-radius: 16px; line-height: 1.4; font-size: 0.95rem; }
+  .msg-sent { align-self: flex-end; background: #e07b53; color: white; border-bottom-right-radius: 4px; }
+  .msg-received { align-self: flex-start; background: #f0ece7; color: #333; border-bottom-left-radius: 4px; }
+  .msg-correction { font-size: 0.8rem; color: #aaa; margin-top: 4px; font-style: italic; }
+  .chat-input-area { display: flex; gap: 8px; margin-top: 12px; }
+  .chat-input { flex: 1; padding: 12px 14px; border: 1.5px solid #ddd; border-radius: 24px; font-size: 0.95rem; outline: none; }
+  .chat-input:focus { border-color: #e07b53; }
+  .send-btn { padding: 12px 20px; background: #e07b53; color: white; border: none; border-radius: 24px; font-weight: 600; cursor: pointer; }
+  .chat-empty { text-align: center; color: #aaa; padding: 40px; }
+  .typing { font-size: 0.8rem; color: #aaa; text-align: center; padding: 4px; min-height: 20px; }
+  .profile-edit-card { max-width: 400px; margin: 0 auto; }
+  .prof-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f0ece7; }
+  .prof-row:last-child { border: none; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="logo" style="margin-bottom:16px">
+  <span>🌐💕</span>
+  <h1 style="font-size:1.6rem">Lingual</h1>
+</div>
+
+<div class="nav">
+  <button class="nav-btn active" data-tab="discover">Discover</button>
+  <button class="nav-btn" data-tab="matches">Matches</button>
+  <button class="nav-btn" data-tab="chat">Chat</button>
+  <button class="nav-btn" data-tab="profile">Profile</button>
+</div>
+
+<!-- DISCOVER -->
+<div class="section active" id="discover-section">
+  <div class="swipe-area" id="swipe-area">
+    <div class="no-profiles" id="no-profiles" style="display:none">
+      <div style="font-size:3rem">😢</div>
+      <p>No more profiles nearby.<br>Check back later!</p>
+    </div>
+  </div>
+</div>
+
+<!-- MATCHES -->
+<div class="section" id="matches-section">
+  <div class="matches-grid" id="matches-list"></div>
+</div>
+
+<!-- CHAT -->
+<div class="section" id="chat-section">
+  <div id="chat-list-placeholder" class="chat-empty">Select a match to start chatting</div>
+  <div class="chat-wrapper" id="chat-wrapper">
+    <div class="chat-header" id="chat-header">
+      <button class="back-btn" id="back-to-matches">←</button>
+      <div>
+        <div style="font-weight:600" id="chat-with-name"></div>
+        <div style="font-size:0.8rem;color:#888" id="chat-with-lang"></div>
+      </div>
+    </div>
+    <div class="chat-messages" id="chat-messages"></div>
+    <div class="typing" id="typing-indicator"></div>
+    <div class="chat-input-area">
+      <input class="chat-input" id="chat-input" placeholder="Write something..." autocomplete="off">
+      <button class="send-btn" id="send-btn">Send</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE -->
+<div class="section" id="profile-section">
+  <div class="card profile-edit-card">
+    <div id="profile-error"></div>
+    <form id="profile-form">
+      <label>Name</label>
+      <input type="text" name="name" id="edit-name">
+      <label>Bio</label>
+      <textarea name="bio" id="edit-bio" rows="3" style="resize:none"></textarea>
+      <label>You speak (native)</label>
+      <select name="native_lang" id="edit-native"></select>
+      <label>You're learning</label>
+      <select name="learning_lang" id="edit-learning"></select>
+      <label>Proficiency</label>
+           <select name="proficiency" id="edit-prof"></select>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </form>
+    <button class="btn btn-secondary" style="margin-top:12px" onclick="document.location='/'">Back to App</button>
+  </div>
+</div>
+
+<div id="match-banner" class="match-banner" style="display:none">
+  <div class="match-card">
+    <div style="font-size:4rem">💕</div>
+    <h2>It's a Match!</h2>
+    <p>You and <span id="match-name"></span> liked each other. Start chatting!</p>
+    <button class="btn btn-primary" onclick="closeMatchBanner()">Chat Now</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+// ── Tab navigation
+const sections = document.querySelectorAll('.section');
+const navBtns = document.querySelectorAll('.nav-btn');
+navBtns.forEach(btn => {
+  btn.onclick = () => {
+    navBtns.forEach(b => b.classList.remove('active'));
+    sections.forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab + '-section').classList.add('active');
+    if (btn.dataset.tab === 'matches') loadMatches();
+    if (btn.dataset.tab === 'profile') loadProfile();
+  };
+});
+
+// ── Auth check
+async function requireAuth() {
+  const r = await fetch('/api/profile', { credentials: 'include' });
+  if (r.status === 401) { window.location.href = '/'; return null; }
+  return r.json();
+}
+
+// ── Load profile edit
+async function loadProfile() {
+  const user = await requireAuth();
+  if (!user) return;
+  document.getElementById('edit-name').value = user.name;
+  document.getElementById('edit-bio').value = user.bio || '';
+  populateLangSelect('edit-native', user.native_lang);
+  populateLangSelect('edit-learning', user.learning_lang);
+  document.getElementById('edit-prof').value = user.proficiency;
+}
+
+function populateLangSelect(id, current) {
+  const sel = document.getElementById(id);
+  sel.innerHTML = '';
+  const LANGS = [['Spanish','🇪🇸'],['French','🇫🇷'],['German','🇩🇪'],['Italian','🇮🇹'],['Portuguese','🇵🇹'],['Japanese','🇯🇵'],['Korean','🇰🇷'],['Mandarin Chinese','🇨🇳'],['Russian','🇷🇺'],['Arabic','🇸🇦'],['Dutch','🇳🇱'],['Swedish','🇸🇪'],['English','🇬🇧']];
+  LANGS.forEach(([lang,flag]) => {
+    const opt = document.createElement('option');
+    opt.value = lang; opt.textContent = flag + ' ' + lang;
+    if (lang === current) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+document.getElementById('profile-form').onsubmit = async e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const data = Object.fromEntries(fd.entries());
+  const r = await fetch('/api/profile', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data), credentials:'include' });
+  if (r.ok) { document.getElementById('profile-error').innerHTML = '<div class="success">Saved!</div>'; }
+};
+
+// ── Discover / Swipe
+let profiles = [];
+let currentIndex = 0;
+
+async function loadDiscover() {
+  const r = await fetch('/api/discover', { credentials: 'include' });
+  if (!r.ok) return;
+  profiles = await r.json();
+  currentIndex = 0;
+  renderSwipeCard();
+}
+
+function renderSwipeCard() {
+  const area = document.getElementById('swipe-area');
+  if (currentIndex >= profiles.length) {
+    area.innerHTML = '<div class="no-profiles"><div style="font-size:3rem">😢</div><p>No more profiles nearby.<br>Check back later!</p></div>';
+    return;
+  }
+  const p = profiles[currentIndex];
+  const langs = {'Spanish':'🇪🇸','French':'🇫🇷','German':'🇩🇪','Italian':'🇮🇹','Portuguese':'🇵🇹','Japanese':'🇯🇵','Korean':'🇰🇷','Mandarin Chinese':'🇨🇳','Russian':'🇷🇺','Arabic':'🇸🇦','Dutch':'🇳🇱','Swedish':'🇸🇪','English':'🇬🇧'};
+  const flag = langs[p.learning_lang] || '🌍';
+  const profColors = {'beginner':'#4CAF50','intermediate':'#ff9800','advanced':'#e07b53'};
+  const profColor = profColors[p.proficiency] || '#888';
+  area.innerHTML = `
+    <div class="profile-card" id="current-card">
+      <div class="profile-photo">${flag}</div>
+      <div class="profile-name">${p.name}</div>
+      <div class="profile-lang">🌍 Learning ${p.learning_lang} · ${p.proficiency} <span style="color:${profColor}">●</span></div>
+      <div class="profile-bio">${p.bio || 'No bio yet'}</div>
+      <div class="swipe-actions">
+        <button class="swipe-btn swipe-pass" onclick="doSwipe('pass')">✗</button>
+        <button class="swipe-btn swipe-like" onclick="doSwipe('like')">♥</button>
+      </div>
+    </div>`;
+}
+
+async function doSwipe(direction) {
+  if (currentIndex >= profiles.length) return;
+  const p = profiles[currentIndex];
+  const r = await fetch('/api/swipe', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({target_id: p.id, direction}), credentials:'include' });
+  const json = await r.json();
+  if (json.matched) showMatchBanner(p.name);
+  currentIndex++;
+  renderSwipeCard();
+}
+
+function showMatchBanner(name) {
+  document.getElementById('match-name').textContent = name;
+  document.getElementById('match-banner').style.display = 'flex';
+}
+function closeMatchBanner() {
+  document.getElementById('match-banner').style.display = 'none';
+  navBtns[1].click(); // go to matches tab
+}
+
+// ── Matches
+let matches = [];
+let activeMatchId = null;
+let lastMsgId = 0;
+
+async function loadMatches() {
+  const r = await fetch('/api/matches', { credentials: 'include' });
+  if (!r.ok) return;
+  matches = await r.json();
+  const list = document.getElementById('matches-list');
+  if (!matches.length) {
+    list.innerHTML = '<div style="text-align:center;color:#aaa;padding:40px">No matches yet — keep swiping!</div>';
+    return;
+  }
+  const langs = {'Spanish':'🇪🇸','French':'🇫🇷','German':'🇩🇪','Italian':'🇮🇹','Portuguese':'🇵🇹','Japanese':'🇯🇵','Korean':'🇰🇷','Mandarin Chinese':'🇨🇳','Russian':'🇷🇺','Arabic':'🇸🇦','Dutch':'🇳🇱','Swedish':'🇸🇪','English':'🇬🇧'};
+  list.innerHTML = matches.map(m => {
+    const flag = langs[m.learning_lang] || '🌍';
+    return `<div class="match-item" onclick="openChat(${m.id}, '${m.name}', '${m.learning_lang}')">
+      <div class="match-avatar">${flag}</div>
+      <div class="match-info">
+        <div class="match-name">${m.name}</div>
+        <div class="match-lang">Learning ${m.learning_lang}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openChat(matchId, name, lang) {
+  activeMatchId = matchId;
+  lastMsgId = 0;
+  document.getElementById('chat-list-placeholder').style.display = 'none';
+  document.getElementById('chat-wrapper').style.display = 'flex';
+  document.getElementById('chat-with-name').textContent = name;
+  document.getElementById('chat-with-lang').textContent = 'Learning ' + lang;
+  document.getElementById('chat-messages').innerHTML = '<div style="text-align:center;color:#aaa;padding:20px">Loading...</div>';
+  loadMessages();
+  connectSSE();
+  navBtns[2].click();
+}
+
+async function loadMessages() {
+  if (!activeMatchId) return;
+  const r = await fetch(`/api/chat/${activeMatchId}/messages`, { credentials: 'include' });
+  if (!r.ok) return;
+  const msgs = await r.json();
+  const box = document.getElementById('chat-messages');
+  box.innerHTML = msgs.map(m => buildMsgHTML(m)).join('');
+  box.scrollTop = box.scrollHeight;
+  if (msgs.length) lastMsgId = msgs[msgs.length - 1].id;
+}
+
+function buildMsgHTML(m) {
+  const cls = m.sender_id === CURRENT_USER_ID ? 'msg-sent' : 'msg-received';
+  const correction = m.corrected_body && m.corrected_body !== m.body
+    ? `<div class="msg-correction">✨ ${m.corrected_body}</div>` : '';
+  return `<div class="msg ${cls}">${m.body}${correction}</div>`;
+}
+
+let eventSource = null;
+function connectSSE() {
+  if (eventSource) eventSource.close();
+  eventSource = new EventSource(`/api/chat/${activeMatchId}/stream?last_id=${lastMsgId}`, { withCredentials: true });
+  eventSource.onmessage = e => {
+    try {
+      const msg = JSON.parse(e.data);
+      const box = document.getElementById('chat-messages');
+      box.insertAdjacentHTML('beforeend', buildMsgHTML(msg));
+      box.scrollTop = box.scrollHeight;
+      lastMsgId = msg.id;
+    } catch(err) {}
+  };
+  eventSource.onerror = () => {
+    eventSource.close();
+    setTimeout(connectSSE, 3000);
+  };
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const body = input.value.trim();
+  if (!body || !activeMatchId) return;
+  input.value = '';
+  const r = await fetch(`/api/chat/${activeMatchId}/messages`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({body}), credentials:'include'
+  });
+  if (!r.ok) return;
+  const msg = await r.json();
+  const box = document.getElementById('chat-messages');
+  box.insertAdjacentHTML('beforeend', buildMsgHTML(msg));
+  box.scrollTop = box.scrollHeight;
+  lastMsgId = msg.id;
+}
+
+document.getElementById('send-btn').onclick = sendMessage;
+document.getElementById('chat-input').onkeydown = e => { if (e.key === 'Enter') sendMessage(); };
+document.getElementById('back-to-matches').onclick = () => {
+  if (eventSource) eventSource.close();
+  activeMatchId = null;
+  document.getElementById('chat-wrapper').style.display = 'none';
+  document.getElementById('chat-list-placeholder').style.display = 'block';
+  document.getElementById('chat-list-placeholder').textContent = 'Select a match to start chatting';
+};
+
+// ── Init
+let CURRENT_USER_ID = null;
+(async () => {
+  const user = await requireAuth();
+  if (!user) return;
+  CURRENT_USER_ID = user.id;
+  loadDiscover();
+})();
+</script>
+{% endblock %}
